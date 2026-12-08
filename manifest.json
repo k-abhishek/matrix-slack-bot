@@ -1,0 +1,83 @@
+{
+  "display_information": {
+    "name": "Matrix AI Assistant",
+    "description": "Organization AI assistant connected to the Matrix agentic platform",
+    "background_color": "#111827"
+  },
+  "features": {
+    "app_home": {
+      "home_tab_enabled": true,
+      "messages_tab_enabled": true,
+      "messages_tab_read_only_enabled": false
+    },
+    "bot_user": {
+      "display_name": "Matrix AI",
+      "always_online": true
+    },
+    "slash_commands": [
+      {
+        "command": "/org-ai",
+        "description": "Ask Matrix AI or run conversation intelligence commands",
+        "usage_hint": "ask <question> | summarize | gaps | decisions | actions | help",
+        "should_escape": false
+      }
+    ],
+    "shortcuts": [
+      {
+        "name": "Summarize conversation",
+        "type": "message",
+        "callback_id": "summarize_conversation",
+        "description": "Summarize the selected thread or channel conversation"
+      },
+      {
+        "name": "Find conversation gaps",
+        "type": "message",
+        "callback_id": "find_conversation_gaps",
+        "description": "Identify unanswered questions and missing decisions"
+      },
+      {
+        "name": "Extract decisions",
+        "type": "message",
+        "callback_id": "extract_decisions",
+        "description": "Extract decisions with supporting message references"
+      },
+      {
+        "name": "Extract action items",
+        "type": "message",
+        "callback_id": "extract_action_items",
+        "description": "Extract action items, owners, and due dates"
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "channels:history",
+        "channels:read",
+        "chat:write",
+        "commands",
+        "groups:history",
+        "groups:read",
+        "im:history",
+        "im:read",
+        "users:read"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": [
+        "app_home_opened",
+        "app_mention",
+        "message.im"
+      ]
+    },
+    "interactivity": {
+      "is_enabled": true
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}

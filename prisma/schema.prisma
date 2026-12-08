@@ -1,0 +1,241 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum InstallationStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum UserMappingStatus {
+  VERIFIED
+  PENDING
+  REVOKED
+}
+
+enum SessionStatus {
+  ACTIVE
+  EXPIRED
+  CLOSED
+}
+
+model SlackInstallation {
+  id                String             @id @default(uuid())
+  teamId            String             @unique
+  enterpriseId      String?
+  workspaceId       String
+  teamName          String?
+  botUserId         String
+  encryptedBotToken String
+  tokenIv           String
+  tokenAuthTag      String
+  tokenKeyId        String             @default("v1")
+  scopes            String[]           @default([])
+  defaultAgentId    String?
+  status            InstallationStatus @default(ACTIVE)
+  installedByUserId String?
+  installedAt       DateTime           @default(now())
+  revokedAt         DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([workspaceId])
+  @@index([status])
+  @@map("slack_installations")
+}
+
+model SlackUserMapping {
+  id              String            @id @default(uuid())
+  workspaceId     String
+  teamId          String
+  slackUserId     String
+  platformUserId  String
+  platformOrgRole String?
+  email           String?
+  status          UserMappingStatus @default(VERIFIED)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([teamId, slackUserId])
+  @@unique([workspaceId, slackUserId])
+  @@index([workspaceId, platformUserId])
+  @@map("slack_users")
+}
+
+model SlackConversation {
+  id            String   @id @default(uuid())
+  workspaceId   String
+  teamId        String
+  channelId     String
+  channelType   String
+  isBotMember   Boolean  @default(false)
+  lastCheckedAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([teamId, channelId])
+  @@index([workspaceId, channelId])
+  @@map("slack_conversations")
+}
+
+model SlackAgentSession {
+  id             String        @id @default(uuid())
+  workspaceId    String
+  teamId         String
+  slackUserId    String
+  platformUserId String
+  channelId      String
+  threadTs       String
+  agentId        String?
+  chatId         String
+  status         SessionStatus @default(ACTIVE)
+  lastUsedAt     DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([teamId, channelId, threadTs, slackUserId])
+  @@index([workspaceId, chatId])
+  @@map("slack_agent_sessions")
+}
+
+model SlackEventReceipt {
+  id         String   @id @default(uuid())
+  teamId     String
+  eventId    String
+  eventType  String
+  receivedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@unique([teamId, eventId])
+  @@index([expiresAt])
+  @@map("slack_event_receipts")
+}
+
+model SlackAuditLog {
+  id                  String   @id @default(uuid())
+  workspaceId         String
+  actorPlatformUserId String?
+  actorSlackUserId    String?
+  operation           String
+  resource            String
+  outcome             String
+  details             Json?
+  createdAt           DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@map("audit_logs")
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  SUPERSEDED
+  CANCELLED
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  SENT
+  SUPPRESSED
+  FAILED
+}
+
+model ConversationMonitoring {
+  id                    String   @id @default(uuid())
+  workspaceId           String
+  teamId                String
+  channelId             String
+  threadTs              String   @default("root")
+  enabled               Boolean  @default(false)
+  paused                Boolean  @default(false)
+  inactivitySeconds     Int      @default(300)
+  analysisTypes         String[] @default(["gaps"])
+  recipientSlackUserIds String[] @default([])
+  configuredByUserId    String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([teamId, channelId, threadTs])
+  @@index([workspaceId, enabled])
+  @@map("conversation_monitoring")
+}
+
+model ConversationActivity {
+  id             String   @id @default(uuid())
+  workspaceId    String
+  teamId         String
+  channelId      String
+  threadTs       String   @default("root")
+  version        Int      @default(0)
+  lastActivityAt DateTime @default(now())
+  dueAt          DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([teamId, channelId, threadTs])
+  @@index([workspaceId, channelId, threadTs, version])
+  @@map("conversation_activity")
+}
+
+model ConversationAnalysis {
+  id              String   @id @default(uuid())
+  workspaceId     String
+  conversationKey String
+  analysisVersion Int
+  analysisType    String
+  resultJson      Json
+  gapFingerprint  String?
+  createdAt       DateTime @default(now())
+
+  notifications   ConversationNotification[]
+
+  @@unique([conversationKey, analysisVersion, analysisType])
+  @@index([workspaceId, conversationKey])
+  @@map("conversation_analysis")
+}
+
+model ConversationNotification {
+  id                   String                     @id @default(uuid())
+  workspaceId          String
+  analysisId           String
+  recipientSlackUserId String
+  status               NotificationDeliveryStatus @default(PENDING)
+  sentAt               DateTime?
+  error                String?
+  createdAt            DateTime                   @default(now())
+
+  analysis             ConversationAnalysis       @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, analysisId])
+  @@map("conversation_notifications")
+}
+
+model BackgroundJob {
+  id             String    @id @default(uuid())
+  workspaceId    String
+  jobType        String
+  idempotencyKey String    @unique
+  payload        Json
+  status         JobStatus @default(PENDING)
+  dueAt          DateTime
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(3)
+  lockedBy       String?
+  lockedAt       DateTime?
+  lastError      String?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, dueAt])
+  @@index([workspaceId, status])
+  @@map("background_jobs")
+}
