@@ -68,21 +68,23 @@ export class PrismaJobQueueRepository implements JobQueueRepository {
   }
 
   async supersedePendingByPrefix(workspaceId: string, keyPrefix: string): Promise<number> {
-    const res = await this.prisma.backgroundJob.updateMany({
-      where: {
-        workspaceId,
-        status: 'PENDING',
-        idempotencyKey: { startsWith: keyPrefix },
-      },
-      data: {
-        status: 'SUPERSEDED',
-      },
-    });
-    return res.count;
+    if (typeof workspaceId !== 'string' || !workspaceId || typeof keyPrefix !== 'string' || !keyPrefix) {
+      throw new Error('workspaceId and keyPrefix must be non-empty strings');
+    }
+
+    const updated = await this.prisma.$executeRaw`
+      UPDATE background_jobs
+      SET status = 'SUPERSEDED',
+          "updatedAt" = NOW()
+      WHERE "workspaceId" = ${workspaceId}
+        AND status = 'PENDING'
+        AND starts_with("idempotencyKey", ${keyPrefix})
+    `;
+    return Number(updated);
   }
 
   async claimNextDueJob(workerId: string, now = new Date()): Promise<BackgroundJobRecord | null> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const rows = await tx.$queryRaw<BackgroundJobRecord[]>`
         WITH next_job AS (
           SELECT id

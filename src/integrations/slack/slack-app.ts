@@ -86,8 +86,13 @@ export function createSlackApp(options: CreateSlackAppOptions): SlackAppBundle {
   });
   const auditService = new AuditService(prisma);
   const installationStore = new PrismaInstallationStore({ prisma, vault, audit: auditService });
-  const oauthEnabled = Boolean(env.SLACK_CLIENT_ID && env.SLACK_CLIENT_SECRET);
-  const oauthConfig = oauthEnabled
+  const useOAuth = Boolean(
+    !options.authorize &&
+      !env.SLACK_BOT_TOKEN &&
+      env.SLACK_CLIENT_ID &&
+      env.SLACK_CLIENT_SECRET
+  );
+  const oauthConfig = useOAuth
     ? {
         clientId: env.SLACK_CLIENT_ID,
         clientSecret: env.SLACK_CLIENT_SECRET,
@@ -156,7 +161,7 @@ export function createSlackApp(options: CreateSlackAppOptions): SlackAppBundle {
       });
 
   const app = new App({
-    token: options.authorize ? undefined : env.SLACK_BOT_TOKEN || undefined,
+    token: options.authorize || useOAuth ? undefined : env.SLACK_BOT_TOKEN || undefined,
     authorize: options.authorize,
     receiver,
     logger: boltLogger,

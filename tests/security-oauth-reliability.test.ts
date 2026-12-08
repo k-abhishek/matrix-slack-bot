@@ -53,12 +53,12 @@ describe('PrismaInstallationStore OAuth lifecycle and token protection', () => {
           return db.get(where.teamId);
         }),
         findUnique: vi.fn(async ({ where }: any) => db.get(where.teamId) ?? null),
-        updateMany: vi.fn(async ({ where, data }: any) => {
+        update: vi.fn(async ({ where, data }: any) => {
           const existing = db.get(where.teamId);
           if (existing) {
             db.set(where.teamId, { ...existing, ...data });
           }
-          return { count: existing ? 1 : 0 };
+          return db.get(where.teamId);
         }),
       },
     } as any;

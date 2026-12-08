@@ -1,8 +1,7 @@
 {
   "display_information": {
-    "name": "Matrix AI Assistant",
-    "description": "Organization AI assistant connected to the Matrix agentic platform",
-    "background_color": "#111827"
+    "name": "AI Matrix",
+    "description": "Lets users connect Slack so the app can read their conversations"
   },
   "features": {
     "app_home": {
@@ -11,8 +10,11 @@
       "messages_tab_read_only_enabled": false
     },
     "bot_user": {
-      "display_name": "Matrix AI",
+      "display_name": "AI Matrix",
       "always_online": true
+    },
+    "agent_view": {
+      "suggested_prompts": []
     },
     "slash_commands": [
       {
@@ -50,9 +52,45 @@
     ]
   },
   "oauth_config": {
+    "redirect_urls": [
+      "http://localhost:4000/api/oauth/callback"
+    ],
     "scopes": {
+      "user": [
+        "channels:read",
+        "channels:history",
+        "groups:history",
+        "im:history",
+        "mpim:history",
+        "search:read.files",
+        "search:read.im",
+        "search:read.mpim",
+        "search:read.private",
+        "search:read.public",
+        "search:read.users",
+        "canvases:read",
+        "canvases:write",
+        "channels:write",
+        "chat:write",
+        "emoji:read",
+        "files:read",
+        "files:write",
+        "groups:read",
+        "groups:write",
+        "im:read",
+        "im:write",
+        "lists:read",
+        "lists:write",
+        "mpim:read",
+        "mpim:write",
+        "reactions:read",
+        "reactions:write",
+        "users:read",
+        "users:read.email"
+      ],
       "bot": [
         "app_mentions:read",
+        "assistant:write",
         "channels:history",
         "channels:read",
         "chat:write",
@@ -62,15 +100,29 @@
         "im:history",
         "im:read",
         "users:read"
+      ],
+      "user_optional": [
+        "canvases:read",
+        "canvases:write",
+        "chat:write",
+        "files:read",
+        "files:write",
+        "lists:read",
+        "lists:write"
       ]
-    }
+    },
+    "pkce_enabled": false
   },
   "settings": {
     "event_subscriptions": {
       "bot_events": [
+        "agent_session_stopped",
+        "app_context_changed",
         "app_home_opened",
         "app_mention",
-        "message.im"
+        "app_uninstalled",
+        "message.im",
+        "tokens_revoked"
       ]
     },
     "interactivity": {
@@ -78,6 +130,8 @@
     },
     "org_deploy_enabled": false,
     "socket_mode_enabled": true,
-    "token_rotation_enabled": false
+    "is_mcp_enabled": true,
+    "token_rotation_enabled": false,
+    "app_level_token_rotation_enabled": false
   }
 }

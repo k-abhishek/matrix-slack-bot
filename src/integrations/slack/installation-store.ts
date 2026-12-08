@@ -114,14 +114,16 @@ export class PrismaInstallationStore implements InstallationStore {
 
   async deleteInstallation(query: InstallationQuery<boolean>): Promise<void> {
     const teamId = query.teamId;
-    if (!teamId) return;
+    if (typeof teamId !== 'string' || !teamId) return;
 
     const existing = await this.opts.prisma.slackInstallation.findUnique({
       where: { teamId },
       select: { workspaceId: true },
     });
 
-    await this.opts.prisma.slackInstallation.updateMany({
+    if (!existing) return;
+
+    await this.opts.prisma.slackInstallation.update({
       where: { teamId },
       data: {
         status: 'REVOKED',
@@ -132,14 +134,12 @@ export class PrismaInstallationStore implements InstallationStore {
       },
     });
 
-    if (existing) {
-      await this.opts.audit?.record({
-        workspaceId: existing.workspaceId,
-        operation: 'slack.installation.revoke',
-        resource: `team:${teamId}`,
-        outcome: 'SUCCESS',
-      });
-    }
+    await this.opts.audit?.record({
+      workspaceId: existing.workspaceId,
+      operation: 'slack.installation.revoke',
+      resource: `team:${teamId}`,
+      outcome: 'SUCCESS',
+    });
   }
 
   private extractWorkspaceId(metadata: string): string | undefined {
